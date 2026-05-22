@@ -1,0 +1,17 @@
+{
+  "name": "snap2pdf",
+  "version": "1.0.0",
+  "description": "Premium 100% Free JPG/PNG/WEBP to PDF Client-Side Converter",
+  "scripts": {
+    "dev": "npx -y live-server --port=3000"
+  },
+  "keywords": [
+    "pdf",
+    "converter",
+    "client-side",
+    "free",
+    "offline"
+  ],
+  "author": "Snap2PDF Team",
+  "license": "MIT"
+}

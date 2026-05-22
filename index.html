@@ -1,0 +1,2579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snap2PDF — 100% Free JPG & PNG to PDF Converter</title>
+    <meta name="description" content="Convert your JPG, PNG, and WEBP images to PDF completely free. No signup, no watermarks, no file limits. 100% private - files never leave your device.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- jsPDF CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #0A0A0F;
+            --surface: rgba(255, 255, 255, 0.04);
+            --border: rgba(255, 255, 255, 0.08);
+            --accent: #6366F1;
+            --accent2: #8B5CF6;
+            --text: #F8FAFC;
+            --muted: #94A3B8;
+            --free-green: #22C55E;
+            --free-green-glow: rgba(34, 197, 94, 0.15);
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Reset & Scrollbar */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            position: relative;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Subtle Noise Overlay */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #07070B;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        /* Animated Mesh Glow Background Orbs */
+        .glow-orb {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.04) 50%, rgba(0,0,0,0) 80%);
+            filter: blur(80px);
+            pointer-events: none;
+            z-index: 0;
+            animation: floatOrb 25s infinite ease-in-out;
+        }
+        .glow-orb-1 {
+            top: -150px;
+            left: -150px;
+        }
+        .glow-orb-2 {
+            top: 40%;
+            right: -150px;
+            animation-delay: -10s;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, rgba(99, 102, 241, 0.04) 50%, rgba(0,0,0,0) 80%);
+        }
+        .glow-orb-3 {
+            bottom: 5%;
+            left: -100px;
+            animation-delay: -5s;
+        }
+
+        @keyframes floatOrb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(50px, -80px) scale(1.1); }
+            66% { transform: translate(-30px, 40px) scale(0.95); }
+        }
+
+        /* Utility Styles & Containers */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border: none;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.25);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(99, 102, 241, 0.4);
+        }
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .badge-free {
+            background: var(--free-green-glow);
+            color: var(--free-green);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            letter-spacing: 0.03em;
+        }
+
+        .pill-bar {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 24px;
+        }
+        
+        .pill-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pill-item span {
+            color: var(--free-green);
+            font-weight: bold;
+        }
+
+        /* Glassmorphic Surfaces */
+        .glass-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            transition: var(--transition);
+        }
+
+        /* Scroll Reveal base class */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease-out, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Header / Navbar */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            background: rgba(10, 10, 15, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            transition: var(--transition);
+        }
+
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 72px;
+        }
+
+        .logo-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+        .logo-text {
+            font-weight: 700;
+            font-size: 1.35rem;
+            background: linear-gradient(135deg, var(--accent) 30%, var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+            list-style: none;
+        }
+        .nav-links a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .nav-links a:hover {
+            color: var(--text);
+        }
+
+        @media(max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            .navbar .btn {
+                padding: 8px 16px;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 160px 0 80px 0;
+            text-align: center;
+            position: relative;
+        }
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 700;
+            line-height: 1.15;
+            letter-spacing: -0.03em;
+            max-width: 800px;
+            margin: 0 auto 16px auto;
+            background: linear-gradient(180deg, #FFFFFF 0%, #D8DCF0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-subtitle {
+            color: var(--muted);
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto 24px auto;
+            font-weight: 400;
+        }
+        .hero-ctas {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 32px;
+        }
+
+        @media(max-width: 768px) {
+            .hero {
+                padding: 120px 0 40px 0;
+            }
+            .hero-title {
+                font-size: 2.2rem;
+            }
+            .hero-subtitle {
+                font-size: 1rem;
+            }
+            .hero-ctas {
+                flex-direction: column;
+                align-items: center;
+                gap: 12px;
+            }
+            .hero-ctas .btn {
+                width: 100%;
+                max-width: 320px;
+            }
+        }
+
+        /* CSS-Drawn Interactive Dashboard Mockup */
+        .dashboard-mockup {
+            margin: 56px auto 0 auto;
+            max-width: 850px;
+            height: 400px;
+            border-radius: 16px;
+            background: rgba(15, 15, 25, 0.6);
+            border: 1px solid var(--border);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: floatDashboard 6s infinite ease-in-out;
+            position: relative;
+        }
+        
+        .mockup-header {
+            height: 48px;
+            background: rgba(255,255,255,0.02);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            justify-content: space-between;
+        }
+        
+        .mockup-dots {
+            display: flex;
+            gap: 6px;
+        }
+        .mockup-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.15);
+        }
+        .mockup-dot:nth-child(1) { background: #FF5F56; }
+        .mockup-dot:nth-child(2) { background: #FFBD2E; }
+        .mockup-dot:nth-child(3) { background: #27C93F; }
+
+        .mockup-address {
+            width: 280px;
+            height: 24px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.03);
+            font-size: 0.7rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .mockup-body {
+            flex: 1;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 2.2fr 1fr;
+            gap: 20px;
+            text-align: left;
+        }
+
+        .mockup-upload-zone {
+            border: 2px dashed rgba(99, 102, 241, 0.3);
+            border-radius: 12px;
+            background: rgba(99, 102, 241, 0.02);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        .mockup-upload-zone::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.08) 0%, rgba(0,0,0,0) 70%);
+        }
+
+        .mockup-upload-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        .mockup-lines {
+            width: 60%;
+            height: 6px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 3px;
+        }
+        .mockup-lines-short {
+            width: 35%;
+            height: 6px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 3px;
+            margin-top: -6px;
+        }
+
+        .mockup-sidebar {
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .mockup-option {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .mockup-label {
+            font-size: 0.65rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .mockup-select {
+            height: 28px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+        }
+        .mockup-bar {
+            width: 40px;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+        }
+        .mockup-btn {
+            height: 36px;
+            margin-top: auto;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.2);
+            animation: pulseBtn 3s infinite;
+        }
+
+        @keyframes pulseBtn {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 10px rgba(99, 102, 241, 0.2); }
+            50% { transform: scale(1.02); box-shadow: 0 4px 20px rgba(99, 102, 241, 0.5); }
+        }
+
+        @keyframes floatDashboard {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        @media(max-width: 768px) {
+            .dashboard-mockup {
+                display: none;
+            }
+        }
+
+        /* Free Features Banner (Marquee) */
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            padding: 14px 0;
+            position: relative;
+            z-index: 100;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin: 60px 0;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: marquee 30s linear infinite;
+            font-weight: 700;
+            font-size: 0.9rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .marquee-item {
+            display: inline-block;
+            padding: 0 1.5rem;
+            color: var(--text);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .marquee-bullet {
+            color: rgba(255,255,255,0.6);
+            margin: 0 8px;
+        }
+        @keyframes marquee {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
+        }
+
+        /* Features Section */
+        .section-header {
+            text-align: center;
+            margin-bottom: 48px;
+            position: relative;
+        }
+        .section-tag {
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+        .section-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 80px;
+        }
+
+        .feature-card {
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 12px 30px rgba(99, 102, 241, 0.12);
+        }
+        
+        .card-free-tag {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(34, 197, 94, 0.12);
+            color: var(--free-green);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .feature-icon-wrapper {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            color: var(--accent);
+            transition: var(--transition);
+        }
+        .feature-card:hover .feature-icon-wrapper {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border-color: transparent;
+            transform: scale(1.05);
+        }
+
+        .feature-name {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .feature-desc {
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        @media(max-width: 992px) {
+            .features-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media(max-width: 600px) {
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            .section-title {
+                font-size: 1.75rem;
+            }
+        }
+
+        /* Trust Stats Section */
+        .trust-section {
+            padding: 40px 0 80px 0;
+        }
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+        .stat-card {
+            padding: 32px;
+            text-align: center;
+            position: relative;
+        }
+        .stat-card:hover {
+            border-color: rgba(139, 92, 246, 0.3);
+            box-shadow: 0 12px 30px rgba(139, 92, 246, 0.08);
+        }
+        .stat-number {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent) 30%, var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+        .stat-label {
+            font-weight: 600;
+            font-size: 1.05rem;
+            margin-bottom: 6px;
+        }
+        .stat-sub {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        @media(max-width: 768px) {
+            .stats-row {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+        }
+
+        /* How It Works Section */
+        .how-section {
+            padding: 60px 0 100px 0;
+            position: relative;
+        }
+
+        .steps-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 40px;
+            position: relative;
+            margin-top: 40px;
+        }
+
+        /* Connector Line SVG */
+        .connector-svg {
+            position: absolute;
+            top: 60px;
+            left: 10%;
+            width: 80%;
+            height: 40px;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .connector-path {
+            stroke: rgba(99, 102, 241, 0.15);
+            stroke-width: 2;
+            stroke-dasharray: 6 6;
+            fill: none;
+            animation: flowDashes 30s linear infinite;
+        }
+        @keyframes flowDashes {
+            from { stroke-dashoffset: 0; }
+            to { stroke-dashoffset: -100; }
+        }
+
+        .step-item {
+            text-align: center;
+            position: relative;
+            z-index: 5;
+        }
+
+        .step-badge {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #0D0D15;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--accent);
+            margin: 0 auto 20px auto;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transition: var(--transition);
+        }
+        .step-item:hover .step-badge {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .step-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .step-desc {
+            color: var(--muted);
+            font-size: 0.9rem;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+
+        @media(max-width: 768px) {
+            .steps-container {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+            .connector-svg {
+                display: none;
+            }
+            .step-desc {
+                max-width: 100%;
+            }
+        }
+
+        /* Testimonials Section */
+        .testimonials-section {
+            padding: 60px 0;
+        }
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+        .testimonial-card {
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .stars {
+            display: flex;
+            gap: 4px;
+            color: #FBBF24;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+        }
+        .quote {
+            color: var(--text);
+            font-size: 0.95rem;
+            font-style: italic;
+            line-height: 1.6;
+            margin-bottom: 24px;
+            flex: 1;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .user-details h4 {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .user-details p {
+            color: var(--muted);
+            font-size: 0.75rem;
+        }
+
+        @media (max-width: 992px) {
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+        }
+
+        /* FAQ Accordion Section */
+        .faq-section {
+            padding: 80px 0 120px 0;
+        }
+        .faq-container {
+            max-width: 800px;
+            margin: 40px auto 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .faq-item {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            overflow: hidden;
+            transition: var(--transition);
+        }
+        .faq-item.active {
+            border-color: rgba(99, 102, 241, 0.25);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .faq-trigger {
+            width: 100%;
+            padding: 20px 24px;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            text-align: left;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: var(--transition);
+        }
+        .faq-trigger:hover {
+            color: var(--accent);
+        }
+        .faq-icon {
+            transition: transform 0.3s ease;
+            color: var(--muted);
+        }
+        .faq-item.active .faq-icon {
+            transform: rotate(180deg);
+            color: var(--accent);
+        }
+        
+        .faq-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .faq-content-inner {
+            padding: 0 24px 20px 24px;
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* Converter Application Layout (THE APP SECTION) */
+        .app-section {
+            padding: 100px 0;
+            border-top: 1px solid var(--border);
+            background: radial-gradient(100% 100% at 50% 0%, rgba(99, 102, 241, 0.05) 0%, rgba(0,0,0,0) 60%), #0A0A0F;
+            position: relative;
+        }
+        .app-grid {
+            display: grid;
+            grid-template-columns: 2.2fr 1fr;
+            gap: 28px;
+            margin-top: 40px;
+        }
+
+        /* Left Side: Upload & Thumbnails */
+        .app-workspace {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .upload-zone {
+            height: 260px;
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.015);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        .upload-zone:hover {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.02);
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.06);
+        }
+        .upload-zone.dragover {
+            border-color: var(--accent2);
+            background: rgba(139, 92, 246, 0.04);
+            box-shadow: 0 0 40px rgba(139, 92, 246, 0.1);
+        }
+
+        .conic-loader {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 16px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .upload-zone.dragover .conic-loader {
+            opacity: 1;
+            box-shadow: inset 0 0 0 2px var(--accent2);
+        }
+
+        .upload-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            z-index: 10;
+            text-align: center;
+            padding: 24px;
+        }
+        .upload-icon-circle {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+            transition: var(--transition);
+        }
+        .upload-zone:hover .upload-icon-circle {
+            color: var(--accent);
+            border-color: rgba(99, 102, 241, 0.2);
+            background: rgba(99, 102, 241, 0.05);
+            transform: scale(1.05);
+        }
+        
+        .upload-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+        .upload-sub {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+        .upload-trust {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--free-green);
+            font-size: 0.75rem;
+            font-weight: 500;
+            background: rgba(34, 197, 94, 0.08);
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-top: 8px;
+        }
+
+        /* Image Preview Grid */
+        .preview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+        .preview-title {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .clear-btn {
+            background: transparent;
+            border: none;
+            color: #EF4444;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: var(--transition);
+        }
+        .clear-btn:hover {
+            color: #F87171;
+            text-decoration: underline;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            min-height: 100px;
+        }
+
+        .thumbnail-card {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border);
+            cursor: grab;
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+            user-select: none;
+        }
+        .thumbnail-card:active {
+            cursor: grabbing;
+        }
+        .thumbnail-card.dragging {
+            opacity: 0.4;
+            transform: scale(0.95);
+        }
+        .thumbnail-card.drag-over {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .thumbnail-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .thumbnail-card:hover .thumbnail-image {
+            transform: scale(1.03);
+        }
+
+        .page-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: rgba(10, 10, 15, 0.75);
+            backdrop-filter: blur(4px);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            z-index: 15;
+        }
+
+        .drag-handle {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(10, 10, 15, 0.75);
+            backdrop-filter: blur(4px);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 15;
+            cursor: grab;
+        }
+
+        .thumbnail-toolbar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(0deg, rgba(7, 7, 10, 0.95) 0%, rgba(7, 7, 10, 0.6) 60%, rgba(0,0,0,0) 100%);
+            padding: 8px;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+            z-index: 20;
+        }
+        .thumbnail-card:hover .thumbnail-toolbar {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toolbar-btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text);
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .toolbar-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: transparent;
+        }
+        .toolbar-btn.btn-delete:hover {
+            background: #EF4444;
+        }
+
+        /* Right Side: PDF Configuration Panel */
+        .controls-panel {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            align-self: start;
+            position: sticky;
+            top: 96px;
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .control-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .control-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        .control-value {
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Obsidian Button Selectors */
+        .toggle-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 3px;
+        }
+        .toggle-group-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .toggle-btn {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            padding: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .toggle-btn:hover {
+            color: var(--text);
+        }
+        .toggle-btn.active {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+        }
+        .toggle-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* Range Slider */
+        .range-slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .range-slider {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            -webkit-appearance: none;
+            background: rgba(255,255,255,0.06);
+            outline: none;
+        }
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+        .range-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: var(--accent2);
+        }
+
+        /* Panel Footers */
+        .panel-hint {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--free-green);
+            font-size: 0.75rem;
+            background: rgba(34, 197, 94, 0.05);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(34, 197, 94, 0.1);
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.25);
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+        }
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+        .generate-btn:disabled {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading progress inside app */
+        .progress-bar-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 2px;
+            overflow: hidden;
+            display: none;
+            margin-top: -12px;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            transition: width 0.1s ease;
+        }
+
+        @media(max-width: 992px) {
+            .app-grid {
+                grid-template-columns: 1fr;
+            }
+            .controls-panel {
+                position: static;
+            }
+            .preview-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media(max-width: 500px) {
+            .preview-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Empty & Welcome App States */
+        .empty-state {
+            padding: 40px;
+            text-align: center;
+            color: var(--muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.005);
+        }
+        .empty-icon {
+            font-size: 2rem;
+            margin-bottom: 12px;
+            color: rgba(255,255,255,0.1);
+        }
+
+        /* Toasts styling */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 10000;
+            pointer-events: none;
+        }
+        .toast {
+            background: rgba(10, 10, 15, 0.85);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            color: var(--text);
+            padding: 14px 20px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease;
+            pointer-events: auto;
+            max-width: 380px;
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+        .toast-success {
+            border-left: 3px solid var(--free-green);
+        }
+        .toast-error {
+            border-left: 3px solid #EF4444;
+        }
+        .toast-info {
+            border-left: 3px solid var(--accent);
+        }
+        .toast-icon {
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .toast-message {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* Footer */
+        footer {
+            background: #06060A;
+            border-top: 1px solid var(--border);
+            padding: 60px 0 40px 0;
+            position: relative;
+            z-index: 10;
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 60px;
+            margin-bottom: 40px;
+        }
+        .footer-brand {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-width: 400px;
+        }
+        .footer-logo {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent) 30%, var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-decoration: none;
+            letter-spacing: -0.01em;
+        }
+        .footer-desc {
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .footer-links-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+        .footer-column h4 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 16px;
+        }
+        .footer-column ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .footer-column ul a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: var(--transition);
+        }
+        .footer-column ul a:hover {
+            color: var(--text);
+        }
+        .footer-bottom {
+            border-top: 1px solid var(--border);
+            padding-top: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+        .footer-privacy-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--free-green);
+            font-weight: 500;
+        }
+
+        @media(max-width: 768px) {
+            .footer-grid {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+            .footer-bottom {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Animated Mesh Glow Background Orbs -->
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+    <div class="glow-orb glow-orb-3"></div>
+
+    <!-- Navigation Header -->
+    <header>
+        <div class="container navbar">
+            <a href="#" class="logo-group">
+                <span class="logo-text">Snap2PDF</span>
+                <span class="badge-free">✦ 100% Free</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="#features">Features</a></li>
+                <li><a href="#how-it-works">How It Works</a></li>
+                <li><a href="#faq">FAQ</a></li>
+            </ul>
+            <a href="#converter" class="btn btn-primary">Start Converting — It's Free</a>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="container hero reveal active">
+        <h1 class="hero-title">Convert Images to PDF — Completely Free</h1>
+        <p class="hero-subtitle">No accounts. No watermarks. No conversion limits. Just drag, drop, and download your clean PDF instantly.</p>
+        
+        <div class="pill-bar">
+            <div class="pill-item">
+                <span class="checkmark">✓</span> No Signup Required
+            </div>
+            <div class="pill-item">
+                <span class="checkmark">✓</span> No Watermarks
+            </div>
+            <div class="pill-item">
+                <span class="checkmark">✓</span> Files Stay On Your Device
+            </div>
+        </div>
+
+        <div class="hero-ctas">
+            <a href="#converter" class="btn btn-primary">Upload Images Free →</a>
+            <a href="#how-it-works" class="btn btn-ghost">See How It Works</a>
+        </div>
+
+        <!-- CSS Animated Mockup -->
+        <div class="dashboard-mockup">
+            <div class="mockup-header">
+                <div class="mockup-dots">
+                    <div class="mockup-dot"></div>
+                    <div class="mockup-dot"></div>
+                    <div class="mockup-dot"></div>
+                </div>
+                <div class="mockup-address">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    snap2pdf.free/app
+                </div>
+                <div></div>
+            </div>
+            <div class="mockup-body">
+                <div class="mockup-upload-zone">
+                    <div class="mockup-upload-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    </div>
+                    <div class="mockup-lines"></div>
+                    <div class="mockup-lines-short"></div>
+                </div>
+                <div class="mockup-sidebar">
+                    <div class="mockup-option">
+                        <div class="mockup-label">Page Layout</div>
+                        <div class="mockup-select"><div class="mockup-bar"></div></div>
+                    </div>
+                    <div class="mockup-option">
+                        <div class="mockup-label">Margins</div>
+                        <div class="mockup-select" style="width: 80%"><div class="mockup-bar" style="width: 25px"></div></div>
+                    </div>
+                    <div class="mockup-btn"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Free Ticker Marquee Strip -->
+    <div class="marquee-container">
+        <div class="marquee-content">
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">Unlimited Images</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">No Watermarks</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">No Account Needed</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">No File Size Limit</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">100% Private</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">Works Offline</span><span class="marquee-bullet">✦</span>
+            <!-- Repeated once for smooth looping -->
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">Unlimited Images</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">No Watermarks</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">No Account Needed</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">No File Size Limit</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">100% Private</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">FREE</span><span class="marquee-bullet">✦</span>
+            <span class="marquee-item">Works Offline</span><span class="marquee-bullet">✦</span>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <section id="features" class="container reveal">
+        <div class="section-header">
+            <span class="section-tag">UNCOMPROMISING SPEED</span>
+            <h2 class="section-title">Everything Included, 100% Free</h2>
+        </div>
+        
+        <div class="features-grid">
+            <!-- Grid Card 1 -->
+            <div class="glass-card feature-card">
+                <span class="card-free-tag">FREE</span>
+                <div class="feature-icon-wrapper">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                </div>
+                <h3 class="feature-name">Unlimited Uploads</h3>
+                <p class="feature-desc">Convert as many pictures as you want. There are absolutely no upload count thresholds or file size limits.</p>
+            </div>
+
+            <!-- Grid Card 2 -->
+            <div class="glass-card feature-card">
+                <span class="card-free-tag">FREE</span>
+                <div class="feature-icon-wrapper">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+                </div>
+                <h3 class="feature-name">Drag & Drop Reorder</h3>
+                <p class="feature-desc">Arrange pages dynamically using a fluid drag-and-drop workspace layout directly before PDF generation compiles.</p>
+            </div>
+
+            <!-- Grid Card 3 -->
+            <div class="glass-card feature-card">
+                <span class="card-free-tag">FREE</span>
+                <div class="feature-icon-wrapper">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                </div>
+                <h3 class="feature-name">Instant Local Rendering</h3>
+                <p class="feature-desc">Powered entirely inside your browser. No queue times, no waiting for downloads, compile PDFs under two seconds.</p>
+            </div>
+
+            <!-- Grid Card 4 -->
+            <div class="glass-card feature-card">
+                <span class="card-free-tag">FREE</span>
+                <div class="feature-icon-wrapper">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </div>
+                <h3 class="feature-name">100% Client-Side Privacy</h3>
+                <p class="feature-desc">Your private documents never touch our or any other servers. Everything is compiled directly inside your RAM.</p>
+            </div>
+
+            <!-- Grid Card 5 -->
+            <div class="glass-card feature-card">
+                <span class="card-free-tag">FREE</span>
+                <div class="feature-icon-wrapper">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                </div>
+                <h3 class="feature-name">Rotate & Delete</h3>
+                <p class="feature-desc">Mistakenly uploaded upside-down? Clean up individual pages, rotate 90° clockwise or counter-clockwise instantly.</p>
+            </div>
+
+            <!-- Grid Card 6 -->
+            <div class="glass-card feature-card">
+                <span class="card-free-tag">FREE</span>
+                <div class="feature-icon-wrapper">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                </div>
+                <h3 class="feature-name">Mobile & Desktop Friendly</h3>
+                <p class="feature-desc">Optimized perfectly for mobile cameras, tablets, and desktops. Compile physical pages into PDF anywhere.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trust Stats Banner Section -->
+    <section class="container trust-section reveal">
+        <div class="stats-row">
+            <div class="glass-card stat-card">
+                <div class="stat-number">0</div>
+                <div class="stat-label">Files Uploaded</div>
+                <div class="stat-sub">Zero server traffic. Absolute client-side privacy.</div>
+            </div>
+            <div class="glass-card stat-card">
+                <div class="stat-number">∞</div>
+                <div class="stat-label">Conversions</div>
+                <div class="stat-sub">No hourly caps or daily document limits.</div>
+            </div>
+            <div class="glass-card stat-card">
+                <div class="stat-number">100%</div>
+                <div class="stat-label">Free Forever</div>
+                <div class="stat-sub">No plans, no credit cards, no premium trial gates.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="container how-section reveal">
+        <div class="section-header">
+            <span class="section-tag">GUIDE</span>
+            <h2 class="section-title">Three Easy Steps</h2>
+        </div>
+
+        <div class="steps-container">
+            <!-- Connecting SVG Line -->
+            <svg class="connector-svg" xmlns="http://www.w3.org/2000/svg">
+                <path class="connector-path" d="M 0 20 Q 200 40 400 20 T 800 20" />
+            </svg>
+
+            <!-- Step 1 -->
+            <div class="step-item">
+                <div class="step-badge">1</div>
+                <h3 class="step-title">Upload Images</h3>
+                <p class="step-desc">Drag your JPG, PNG, or WEBP files. No signup needed, instantly ready.</p>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="step-item">
+                <div class="step-badge">2</div>
+                <h3 class="step-title">Arrange & Customize</h3>
+                <p class="step-desc">Drag cards to reorder, rotate pages, and fine-tune margins and sizes.</p>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="step-item">
+                <div class="step-badge">3</div>
+                <h3 class="step-title">Generate PDF</h3>
+                <p class="step-desc">Click convert to instantly download your clean PDF. No watermarks!</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive App Workspace -->
+    <section id="converter" class="app-section">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" style="color: var(--accent);">STUDIO</span>
+                <h2 class="section-title">Free Image to PDF Converter</h2>
+                <p style="color: var(--muted); font-size: 0.95rem; margin-top: 8px;">All processing happens on your device. Your data never leaves.</p>
+            </div>
+
+            <div class="app-grid">
+                <!-- Left Side: Drop Zone & Preview Grid -->
+                <div class="app-workspace">
+                    
+                    <!-- Drag & Drop Zone -->
+                    <div class="upload-zone" id="drop-zone">
+                        <div class="conic-loader"></div>
+                        <input type="file" id="file-input" multiple accept="image/jpeg, image/png, image/webp" style="display: none;">
+                        <div class="upload-content">
+                            <div class="upload-icon-circle">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                            </div>
+                            <div>
+                                <h3 class="upload-title">Drop your images here, or <span style="color: var(--accent); text-decoration: underline;">browse</span></h3>
+                                <p class="upload-sub" style="margin-top: 4px;">Supports JPG, PNG, and WEBP. Drag multiple files to convert in bulk.</p>
+                            </div>
+                            <div class="upload-trust">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                Private & Secure — Files stay on your device
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visual Grid / Image Lists -->
+                    <div id="preview-container" style="display: none;">
+                        <div class="preview-header">
+                            <h3 class="preview-title">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+                                Pages (<span id="page-count-badge">0</span>)
+                            </h3>
+                            <button class="clear-btn" id="clear-all-btn">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></button>
+                                Clear All
+                            </button>
+                        </div>
+                        <div class="preview-grid" id="preview-grid">
+                            <!-- Dynamically Generated Cards -->
+                        </div>
+                    </div>
+
+                    <!-- App Welcome/Empty State when no images are uploaded -->
+                    <div class="empty-state" id="empty-state">
+                        <div class="empty-icon">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.35;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                        </div>
+                        <p style="font-size: 0.95rem; font-weight: 500;">No images uploaded yet</p>
+                        <p style="font-size: 0.85rem; margin-top: 4px;">Upload some files above to customize your PDF layout options.</p>
+                    </div>
+
+                </div>
+
+                <!-- Right Side: Configuration Sidebar -->
+                <div class="glass-card controls-panel">
+                    <h3 class="panel-title">PDF Settings</h3>
+
+                    <!-- Layout Options: Page Size -->
+                    <div class="control-group">
+                        <div class="control-header">
+                            <label class="control-label">Page Size</label>
+                        </div>
+                        <div class="toggle-group" id="size-toggle-group">
+                            <button class="toggle-btn active" data-size="auto">Auto Size</button>
+                            <button class="toggle-btn" data-size="a4">A4 Size</button>
+                            <button class="toggle-btn" data-size="letter">Letter</button>
+                        </div>
+                    </div>
+
+                    <!-- Layout Options: Orientation -->
+                    <div class="control-group" id="orientation-container" style="display: none;">
+                        <div class="control-header">
+                            <label class="control-label">Orientation</label>
+                        </div>
+                        <div class="toggle-group toggle-group-2" id="orientation-toggle-group">
+                            <button class="toggle-btn active" data-orientation="portrait">Portrait</button>
+                            <button class="toggle-btn" data-orientation="landscape">Landscape</button>
+                        </div>
+                    </div>
+
+                    <!-- Layout Options: Margins -->
+                    <div class="control-group">
+                        <div class="control-header">
+                            <label class="control-label">Page Margins</label>
+                            <span class="control-value" id="margin-value-label">0 px</span>
+                        </div>
+                        <div class="range-slider-wrapper">
+                            <input type="range" class="range-slider" id="margin-slider" min="0" max="40" value="0">
+                        </div>
+                    </div>
+
+                    <!-- Quality compression options -->
+                    <div class="control-group">
+                        <div class="control-header">
+                            <label class="control-label">Compression / Quality</label>
+                            <span class="control-value" id="quality-value-label">High Quality</span>
+                        </div>
+                        <div class="toggle-group" id="quality-toggle-group">
+                            <button class="toggle-btn" data-quality="0.55">Small Size</button>
+                            <button class="toggle-btn" data-quality="0.8">Balanced</button>
+                            <button class="toggle-btn active" data-quality="0.95">High Quality</button>
+                        </div>
+                    </div>
+
+                    <!-- Reassuring Badge -->
+                    <div class="panel-hint">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        <span>All settings are 100% free — no upgrade needed</span>
+                    </div>
+
+                    <!-- PDF Action trigger -->
+                    <div style="display:flex; flex-direction:column; gap:12px;">
+                        <button class="generate-btn" id="generate-btn" disabled>
+                            Generate PDF Free
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                        </button>
+                        <div class="progress-bar-container" id="progress-container">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="container testimonials-section reveal">
+        <div class="section-header">
+            <span class="section-tag">TESTIMONIALS</span>
+            <h2 class="section-title">Loved by Users Worldwide</h2>
+        </div>
+        <div class="testimonials-grid">
+            <div class="glass-card testimonial-card">
+                <div class="stars">★★★★★</div>
+                <p class="quote">"I was skeptical because every other PDF converter locks basic stuff behind a paywall. Snap2PDF actually did my 40 high-res scans in 2 seconds. Free, offline, and no watermarks. Amazing."</p>
+                <div class="user-info">
+                    <div class="avatar">SM</div>
+                    <div class="user-details">
+                        <h4>Sarah Mercer</h4>
+                        <p>Freelance Graphic Designer</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="glass-card testimonial-card">
+                <div class="stars">★★★★★</div>
+                <p class="quote">"As an educator, I constantly compile study sheets for students. I love that my students' worksheets never get uploaded to some random server. Plus, rearranging pages takes literally two seconds."</p>
+                <div class="user-info">
+                    <div class="avatar">DK</div>
+                    <div class="user-details">
+                        <h4>David Karr</h4>
+                        <p>High School Mathematics Teacher</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card testimonial-card">
+                <div class="stars">★★★★★</div>
+                <p class="quote">"I converts receipts on my phone for business reports. Having this live on-device means it runs instantly even when my connection is spotty. Highly recommend this offline converter!"</p>
+                <div class="user-info">
+                    <div class="avatar">ER</div>
+                    <div class="user-details">
+                        <h4>Elena Rostova</h4>
+                        <p>Operations Manager</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Accordion Section -->
+    <section id="faq" class="container faq-section reveal">
+        <div class="section-header">
+            <span class="section-tag">GOT QUESTIONS?</span>
+            <h2 class="section-title">Frequently Asked Questions</h2>
+        </div>
+
+        <div class="faq-container">
+            <!-- FAQ Item 1 -->
+            <div class="faq-item">
+                <button class="faq-trigger">
+                    Is Snap2PDF really 100% free?
+                    <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="faq-content">
+                    <div class="faq-content-inner">
+                        Yes, absolutely! Snap2PDF is 100% free, forever. There are no hidden fees, premium versions, caps on conversions, or locked settings. You get unlimited access to all features instantly.
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ Item 2 -->
+            <div class="faq-item">
+                <button class="faq-trigger">
+                    Do I need to sign up or create an account?
+                    <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="faq-content">
+                    <div class="faq-content-inner">
+                        No signup is required. You don't have to fill out any forms, verify your email, or link a credit card. Just open the page and convert instantly.
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ Item 3 -->
+            <div class="faq-item">
+                <button class="faq-trigger">
+                    Are there watermarks placed on the compiled PDFs?
+                    <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="faq-content">
+                    <div class="faq-content-inner">
+                        Never. Your compiled PDFs are completely clean and professional. We do not insert headers, footers, logos, or any watermark indicators on your files.
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ Item 4 -->
+            <div class="faq-item">
+                <button class="faq-trigger">
+                    Are my private files or images uploaded to a server?
+                    <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="faq-content">
+                    <div class="faq-content-inner">
+                        No. Your images never leave your local device. The entire conversion, loading, and compilation process takes place inside your browser using HTML5 Canvas and client-side JavaScript. This ensures 100% privacy and blazing-fast performance.
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ Item 5 -->
+            <div class="faq-item">
+                <button class="faq-trigger">
+                    Is there an image count or file size limit?
+                    <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="faq-content">
+                    <div class="faq-content-inner">
+                        No, there are no limits on image count, file size, or layout options. You can upload 1 image or 100+ images in a single batch, and the converter will compile them smoothly.
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ Item 6 -->
+            <div class="faq-item">
+                <button class="faq-trigger">
+                    How is this tool free if there are no ads or paywalls?
+                    <svg class="faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="faq-content">
+                    <div class="faq-content-inner">
+                        Traditional online PDF converters rely on powerful cloud servers to process, convert, and store files, which incurs high server costs. Snap2PDF leverages modern browser power to convert files locally on your own computer. Because we don't pay for processing servers, we don't have to charge you!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer Area -->
+    <footer>
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <a href="#" class="footer-logo">Snap2PDF</a>
+                <p class="footer-desc">A premium, client-side, 100% free image-to-PDF converter. Securely reorder, rotate, compress, and compile your memories and papers completely on-device.</p>
+            </div>
+            <div class="footer-links-grid">
+                <div class="footer-column">
+                    <h4>Navigation</h4>
+                    <ul>
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#how-it-works">How It Works</a></li>
+                        <li><a href="#faq">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Security</h4>
+                    <ul>
+                        <li><a href="#converter">App Converter</a></li>
+                        <li><span class="footer-privacy-line">🔒 100% Offline-Safe</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="container footer-bottom">
+            <p>&copy; 2026 Snap2PDF. Built with pure client-side engineering. Free forever.</p>
+            <div class="footer-privacy-line">
+                <span>Your files never leave your device. We store absolutely nothing.</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive Global Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Application Script (The Brains) -->
+    <script>
+        // Centralized Application State Object
+        const state = {
+            images: [], // List of { id, file, url, name, rotation }
+            settings: {
+                pageSize: 'auto', // 'auto', 'a4', 'letter'
+                orientation: 'portrait', // 'portrait', 'landscape'
+                margin: 0, // 0 to 40 px
+                quality: 0.95 // 0.55 (small), 0.8 (balanced), 0.95 (high)
+            }
+        };
+
+        // DOM Element Caches
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const emptyState = document.getElementById('empty-state');
+        const previewContainer = document.getElementById('preview-container');
+        const previewGrid = document.getElementById('preview-grid');
+        const clearAllBtn = document.getElementById('clear-all-btn');
+        const pageCountBadge = document.getElementById('page-count-badge');
+        
+        // Settings elements
+        const sizeToggleGroup = document.getElementById('size-toggle-group');
+        const orientationContainer = document.getElementById('orientation-container');
+        const orientationToggleGroup = document.getElementById('orientation-toggle-group');
+        const marginSlider = document.getElementById('margin-slider');
+        const marginValueLabel = document.getElementById('margin-value-label');
+        const qualityToggleGroup = document.getElementById('quality-toggle-group');
+        const qualityValueLabel = document.getElementById('quality-value-label');
+        
+        // Generate Trigger button
+        const generateBtn = document.getElementById('generate-btn');
+        const progressContainer = document.getElementById('progress-container');
+        const progressFill = document.getElementById('progress-fill');
+
+        // Global Toast Notification Helper
+        function showToast(message, type = 'success', duration = 3000) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            let icon = '✓';
+            if (type === 'error') icon = '✕';
+            if (type === 'info') icon = 'ℹ';
+            
+            toast.innerHTML = `
+                <span class="toast-icon">${icon}</span>
+                <span class="toast-message">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation frame
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 10);
+            
+            // Self removal
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.remove();
+                }, 400);
+            }, duration);
+        }
+
+        /* --- Scroll Reveal Logic using IntersectionObserver --- */
+        document.addEventListener('DOMContentLoaded', () => {
+            const revealElements = document.querySelectorAll('.reveal');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        // Once animated, no need to track it anymore
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, {
+                threshold: 0.15,
+                rootMargin: '0px 0px -50px 0px'
+            });
+            
+            revealElements.forEach(el => observer.observe(el));
+        });
+
+        /* --- FAQ Accordion Logic --- */
+        document.querySelectorAll('.faq-trigger').forEach(trigger => {
+            trigger.addEventListener('click', () => {
+                const item = trigger.parentElement;
+                const content = item.querySelector('.faq-content');
+                const isActive = item.classList.contains('active');
+                
+                // Close all other accordions first for a premium singular focus
+                document.querySelectorAll('.faq-item').forEach(otherItem => {
+                    if (otherItem !== item) {
+                        otherItem.classList.remove('active');
+                        otherItem.querySelector('.faq-content').style.maxHeight = '0';
+                    }
+                });
+                
+                if (isActive) {
+                    item.classList.remove('active');
+                    content.style.maxHeight = '0';
+                } else {
+                    item.classList.add('active');
+                    content.style.maxHeight = content.scrollHeight + 'px';
+                }
+            });
+        });
+
+        /* --- Drag & Drop Zone and Trigger Actions --- */
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFiles(files);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFiles(e.target.files);
+                // Clear inputs so they can upload same files again if deleted
+                fileInput.value = '';
+            }
+        });
+
+        // Parse through files uploaded
+        function handleFiles(filesList) {
+            let newlyAdded = 0;
+            for (let i = 0; i < filesList.length; i++) {
+                const file = filesList[i];
+                if (file.type.match('image.*')) {
+                    const uniqueId = 'img_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+                    const localUrl = URL.createObjectURL(file);
+                    
+                    state.images.push({
+                        id: uniqueId,
+                        file: file,
+                        url: localUrl,
+                        name: file.name,
+                        rotation: 0
+                    });
+                    newlyAdded++;
+                } else {
+                    showToast(`Skipped "${file.name}" — invalid format. Only JPG, PNG, or WEBP allowed.`, 'error', 4000);
+                }
+            }
+
+            if (newlyAdded > 0) {
+                showToast(`✓ Added ${newlyAdded} image${newlyAdded > 1 ? 's' : ''} successfully!`, 'success');
+                renderWorkspace();
+            }
+        }
+
+        /* --- Workspace Render Manager (Dynamic Grid) --- */
+        function renderWorkspace() {
+            const count = state.images.length;
+            pageCountBadge.textContent = count;
+
+            if (count === 0) {
+                emptyState.style.display = 'flex';
+                previewContainer.style.display = 'none';
+                generateBtn.disabled = true;
+            } else {
+                emptyState.style.display = 'none';
+                previewContainer.style.display = 'block';
+                generateBtn.disabled = false;
+                
+                // Clear grid to populate again
+                previewGrid.innerHTML = '';
+
+                // Build each card dynamically
+                state.images.forEach((imgObj, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'thumbnail-card';
+                    card.draggable = true;
+                    card.dataset.id = imgObj.id;
+                    card.dataset.index = idx;
+
+                    card.innerHTML = `
+                        <div class="page-badge">${idx + 1}</div>
+                        <div class="drag-handle" title="Drag to reorder">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>
+                        </div>
+                        <img class="thumbnail-image" src="${imgObj.url}" alt="${imgObj.name}" style="transform: rotate(${imgObj.rotation}deg); width: 100%; height: 100%; object-fit: cover;">
+                        <div class="thumbnail-toolbar">
+                            <button class="toolbar-btn btn-rotate-left" title="Rotate Counter-Clockwise" data-id="${imgObj.id}">
+                                ↺
+                            </button>
+                            <button class="toolbar-btn btn-rotate-right" title="Rotate Clockwise" data-id="${imgObj.id}">
+                                ↻
+                            </button>
+                            <button class="toolbar-btn btn-delete" title="Delete Page" data-id="${imgObj.id}">
+                                🗑
+                            </button>
+                        </div>
+                    `;
+
+                    // Card operations triggers
+                    card.querySelector('.btn-rotate-left').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        rotateImage(imgObj.id, -90);
+                    });
+                    
+                    card.querySelector('.btn-rotate-right').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        rotateImage(imgObj.id, 90);
+                    });
+
+                    card.querySelector('.btn-delete').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteImage(imgObj.id);
+                    });
+
+                    // Add HTML5 Drag & Drop Listeners
+                    setupCardDragAndDrop(card);
+
+                    previewGrid.appendChild(card);
+                });
+            }
+        }
+
+        // Rotate helper
+        function rotateImage(id, deg) {
+            const imgIndex = state.images.findIndex(img => img.id === id);
+            if (imgIndex !== -1) {
+                // Adjust degree: keep between 0 and 270
+                let newRot = (state.images[imgIndex].rotation + deg) % 360;
+                if (newRot < 0) newRot += 360;
+                
+                state.images[imgIndex].rotation = newRot;
+                
+                // Rerender specifically the image card element rotation directly in DOM for maximum 60fps performance
+                const card = previewGrid.querySelector(`.thumbnail-card[data-id="${id}"]`);
+                if (card) {
+                    const img = card.querySelector('.thumbnail-image');
+                    img.style.transform = `rotate(${newRot}deg)`;
+                }
+                showToast("Page rotated", "info", 1000);
+            }
+        }
+
+        // Delete helper
+        function deleteImage(id) {
+            const imgIndex = state.images.findIndex(img => img.id === id);
+            if (imgIndex !== -1) {
+                // Clean up local resource link URL to avoid memory leak
+                URL.revokeObjectURL(state.images[imgIndex].url);
+                
+                state.images.splice(imgIndex, 1);
+                showToast("Page removed", "info");
+                renderWorkspace();
+            }
+        }
+
+        // Clear All helper
+        clearAllBtn.addEventListener('click', () => {
+            state.images.forEach(img => URL.revokeObjectURL(img.url));
+            state.images = [];
+            showToast("Cleared all pages", "info");
+            renderWorkspace();
+        });
+
+        /* --- Native HTML5 Drag and Drop Reordering Logic --- */
+        let draggedIndex = null;
+
+        function setupCardDragAndDrop(card) {
+            card.addEventListener('dragstart', (e) => {
+                draggedIndex = parseInt(card.dataset.index);
+                card.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', draggedIndex);
+            });
+
+            card.addEventListener('dragend', () => {
+                card.classList.remove('dragging');
+                // Remove all drag-over highlight indications from cards
+                document.querySelectorAll('.thumbnail-card').forEach(c => c.classList.remove('drag-over'));
+            });
+
+            card.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                card.classList.add('drag-over');
+            });
+
+            card.addEventListener('dragleave', () => {
+                card.classList.remove('drag-over');
+            });
+
+            card.addEventListener('drop', (e) => {
+                e.preventDefault();
+                card.classList.remove('drag-over');
+                
+                const targetIndex = parseInt(card.dataset.index);
+                if (draggedIndex !== null && draggedIndex !== targetIndex) {
+                    // Reorder in memory array
+                    const draggedObj = state.images[draggedIndex];
+                    state.images.splice(draggedIndex, 1);
+                    state.images.splice(targetIndex, 0, draggedObj);
+                    
+                    showToast("Pages reordered", "info", 1000);
+                    renderWorkspace();
+                }
+                draggedIndex = null;
+            });
+        }
+
+        /* --- Custom UI Settings Controllers & Actions --- */
+
+        // Page Size toggling
+        sizeToggleGroup.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                sizeToggleGroup.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                const size = btn.dataset.size;
+                state.settings.pageSize = size;
+
+                if (size === 'auto') {
+                    orientationContainer.style.display = 'none';
+                } else {
+                    orientationContainer.style.display = 'flex';
+                }
+                showToast(`Layout changed to: ${btn.textContent}`, "info", 1000);
+            });
+        });
+
+        // Page Orientation toggling
+        orientationToggleGroup.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                orientationToggleGroup.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.settings.orientation = btn.dataset.orientation;
+                showToast(`Orientation set to: ${btn.textContent}`, "info", 1000);
+            });
+        });
+
+        // Margin slider control
+        marginSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            state.settings.margin = parseInt(val);
+            marginValueLabel.textContent = `${val} px`;
+        });
+
+        // Quality toggles
+        qualityToggleGroup.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                qualityToggleGroup.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                const val = parseFloat(btn.dataset.quality);
+                state.settings.quality = val;
+                
+                let label = "High Quality";
+                if (val === 0.8) label = "Balanced";
+                if (val === 0.55) label = "Small Size";
+                qualityValueLabel.textContent = label;
+                showToast(`Compression set to: ${label}`, "info", 1000);
+            });
+        });
+
+        /* --- PDF Builder Logic (jsPDF offline compilation) --- */
+        generateBtn.addEventListener('click', async () => {
+            if (state.images.length === 0) return;
+
+            // Lock controls & show progress status
+            generateBtn.disabled = true;
+            progressContainer.style.display = 'block';
+            progressFill.style.width = '5%';
+            showToast("ℹ Compiling PDF locally on-device. Please wait...", "info", 2000);
+
+            try {
+                const { jsPDF } = window.jspdf;
+                // Create a standard base document.
+                // We'll set the exact dimensions page by page to handle Auto and different layouts cleanly.
+                const doc = new jsPDF({
+                    orientation: 'p',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+
+                const totalPages = state.images.length;
+                const marginPx = state.settings.margin;
+                // Margins conversion: approx. 1px = 0.264583 mm
+                const marginMm = marginPx * 0.264583;
+                const compressionQuality = state.settings.quality;
+
+                for (let i = 0; i < totalPages; i++) {
+                    const imgObj = state.images[i];
+                    
+                    // Progressive progress updater
+                    const percent = Math.round(((i) / totalPages) * 90) + 5;
+                    progressFill.style.width = `${percent}%`;
+
+                    await new Promise((resolve, reject) => {
+                        const img = new Image();
+                        img.onload = function () {
+                            try {
+                                // Create an offscreen HTML5 canvas to handle rotation
+                                const canvas = document.createElement('canvas');
+                                const ctx = canvas.getContext('2d');
+                                
+                                const originalW = img.naturalWidth;
+                                const originalH = img.naturalHeight;
+                                const rot = imgObj.rotation;
+
+                                // Compute dimensions based on rotation
+                                if (rot === 90 || rot === 270) {
+                                    canvas.width = originalH;
+                                    canvas.height = originalW;
+                                } else {
+                                    canvas.width = originalW;
+                                    canvas.height = originalH;
+                                }
+
+                                // Apply rotation logic onto the canvas
+                                ctx.save();
+                                ctx.translate(canvas.width / 2, canvas.height / 2);
+                                ctx.rotate((rot * Math.PI) / 180);
+                                ctx.drawImage(img, -originalW / 2, -originalH / 2, originalW, originalH);
+                                ctx.restore();
+
+                                // Compress and fetch local Base64 JPEG data
+                                const imgData = canvas.toDataURL('image/jpeg', compressionQuality);
+
+                                // Page size computations (Auto / A4 / Letter)
+                                let pageW, pageH;
+                                let formatName = state.settings.pageSize;
+                                let orientation = state.settings.orientation;
+
+                                if (formatName === 'auto') {
+                                    // Map page dimensions directly to canvas dimensions at standard 96 DPI
+                                    // width in mm = pixels * 25.4 / 96
+                                    pageW = (canvas.width * 25.4) / 96;
+                                    pageH = (canvas.height * 25.4) / 96;
+                                    orientation = pageW > pageH ? 'l' : 'p';
+                                } else {
+                                    // A4 standard: 210 x 297 mm
+                                    // Letter standard: 215.9 x 279.4 mm
+                                    const baseW = formatName === 'a4' ? 210 : 215.9;
+                                    const baseH = formatName === 'a4' ? 297 : 279.4;
+                                    
+                                    if (orientation === 'landscape') {
+                                        pageW = baseH;
+                                        pageH = baseW;
+                                    } else {
+                                        pageW = baseW;
+                                        pageH = baseH;
+                                    }
+                                }
+
+                                // Add page to document with exact specifications
+                                doc.addPage([pageW, pageH], orientation);
+                                
+                                // Scaled dimensions inside boundaries
+                                let drawW = pageW - (2 * marginMm);
+                                let drawH = pageH - (2 * marginMm);
+
+                                if (formatName !== 'auto') {
+                                    // For fixed page formats, scale image to fit while preserving ratio
+                                    const scale = Math.min(drawW / canvas.width, drawH / canvas.height);
+                                    drawW = canvas.width * scale;
+                                    drawH = canvas.height * scale;
+                                }
+
+                                // Center position within margined frame
+                                const x = marginMm + (pageW - 2 * marginMm - drawW) / 2;
+                                const y = marginMm + (pageH - 2 * marginMm - drawH) / 2;
+
+                                doc.addImage(imgData, 'JPEG', x, y, drawW, drawH);
+                                
+                                resolve();
+                            } catch (err) {
+                                reject(err);
+                            }
+                        };
+
+                        img.onerror = function() {
+                            reject(new Error(`Failed to load image: ${imgObj.name}`));
+                        };
+
+                        img.src = imgObj.url;
+                    });
+                }
+
+                // Delete default initial blank page created by jsPDF constructor
+                doc.deletePage(1);
+
+                progressFill.style.width = '100%';
+                
+                // Trigger client-side blob download
+                doc.save('snap2pdf_document.pdf');
+                
+                showToast("✓ Your PDF is ready — Free, no watermark!", "success", 4000);
+            } catch (error) {
+                console.error(error);
+                showToast(`✕ Conversion failed: ${error.message}`, "error", 5000);
+            } finally {
+                // Unlock generate button & hide loader
+                generateBtn.disabled = false;
+                progressContainer.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
